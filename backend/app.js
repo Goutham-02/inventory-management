@@ -1,7 +1,10 @@
-import 'dotenv/config';
-import express from 'express';
+import './config/env.js';
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import healthRoutes from './routes/health.js';
+import express from 'express';
+import authRoutes from './routes/authRoutes.js';
+import healthRoutes from './routes/healthRoutes.js';
+import itemRoutes from './routes/itemRoutes.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -16,9 +19,12 @@ app.use(
 );
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
 
 // Routes
+app.use('/api/auth', authRoutes);
 app.use('/api/health', healthRoutes);
+app.use('/api/items', itemRoutes);
 
 // 404 handler
 app.use((req, res) => {

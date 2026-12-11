@@ -1,43 +1,34 @@
-import { useEffect, useState } from 'react'
-import { getHealth } from './api/client'
+import { useEffect, useId, useRef, useState } from 'react'
+import { getMe, login, logout } from './api/client'
 import './App.css'
 
 function App() {
-  const [health, setHealth] = useState({
-    loading: true,
-    data: null,
-    error: null,
-  })
+  const usernameId = useId()
+  const passwordId = useId()
+  const errorId = useId()
+  const usernameInputRef = useRef(null)
 
-  const checkHealth = async () => {
-    setHealth({ loading: true, data: null, error: null })
-    try {
-      const data = await getHealth()
-      setHealth({ loading: false, data, error: null })
-    } catch (err) {
-      setHealth({
-        loading: false,
-        data: null,
-        error: err.message || 'Unable to reach backend',
-      })
-    }
-  }
+  const [session, setSession] = useState({
+    checking: true,
+    user: null,
+  })
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     let ignore = false
-    getHealth()
+    getMe()
       .then((data) => {
         if (!ignore) {
-          setHealth({ loading: false, data, error: null })
+          setSession({ checking: false, user: data.user })
         }
       })
-      .catch((err) => {
+      .catch(() => {
         if (!ignore) {
-          setHealth({
-            loading: false,
-            data: null,
-            error: err.message || 'Unable to reach backend',
-          })
+          setSession({ checking: false, user: null })
         }
       })
     return () => {
@@ -45,37 +36,140 @@ function App() {
     }
   }, [])
 
+  const handleLogin = async (event) => {
+    event.preventDefault()
+    if (submitting) return
+
+    setError('')
+    setSubmitting(true)
+    try {
+      const data = await login(username.trim(), password)
+      setSession({ checking: false, user: data.user })
+      setPassword('')
+      setShowPassword(false)
+    } catch (err) {
+      setError(err.message || 'Sign in failed')
+      usernameInputRef.current?.focus()
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleLogout = async () => {
+    setSubmitting(true)
+    try {
+      await logout()
+    } finally {
+      setSession({ checking: false, user: null })
+      setUsername('')
+      setPassword('')
+      setError('')
+      setSubmitting(false)
+    }
+  }
+
+  if (session.checking) {
+    return (
+      <main className="auth-shell">
+        <p className="loading-note" role="status">
+          Loading...
+        </p>
+      </main>
+    )
+  }
+
+  if (session.user) {
+    return (
+      <main className="auth-shell">
+        <section className="panel welcome-panel" aria-labelledby="welcome-heading">
+          <p className="eyebrow">Inventory Management</p>
+          <h1 id="welcome-heading">Welcome, {session.user.username}</h1>
+          <p className="subtitle">You are signed in.</p>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={handleLogout}
+            disabled={submitting}
+          >
+            {submitting ? 'Signing out...' : 'Sign out'}
+          </button>
+        </section>
+      </main>
+    )
+  }
+
   return (
-    <main className="health-page">
-      <section className="health-card">
-        <h1>Backend Health</h1>
+    <main className="auth-shell">
+      <section className="panel" aria-labelledby="signin-heading">
+        <header className="panel-header">
+          <p className="eyebrow">Inventory Management</p>
+          <h1 id="signin-heading">Sign in</h1>
+        </header>
 
-        {health.loading && <p className="status checking">Checking...</p>}
+        <form className="login-form" onSubmit={handleLogin} method="post" aria-labelledby="signin-heading">
+          <div className="field">
+            <label htmlFor={usernameId}>Username</label>
+            <input
+              ref={usernameInputRef}
+              id={usernameId}
+              name="username"
+              type="text"
+              autoComplete="username"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              enterKeyHint="next"
+              required
+              value={username}
+              onChange={(e) => {
+                setUsername(e.target.value)
+                if (error) setError('')
+              }}
+              aria-invalid={error ? 'true' : undefined}
+              aria-describedby={error ? errorId : undefined}
+            />
+          </div>
 
-        {!health.loading && health.error && (
-          <p className="status error">Offline: {health.error}</p>
-        )}
-
-        {!health.loading && health.data && (
-          <dl className="health-details">
-            <div>
-              <dt>Status</dt>
-              <dd className="status ok">{health.data.status}</dd>
+          <div className="field">
+            <div className="label-row">
+              <label htmlFor={passwordId}>Password</label>
+              <button
+                type="button"
+                className="toggle-password"
+                aria-pressed={showPassword}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword((prev) => !prev)}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
             </div>
-            <div>
-              <dt>Environment</dt>
-              <dd>{health.data.environment}</dd>
-            </div>
-            <div>
-              <dt>Timestamp</dt>
-              <dd>{new Date(health.data.timestamp).toLocaleString()}</dd>
-            </div>
-          </dl>
-        )}
+            <input
+              id={passwordId}
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              enterKeyHint="done"
+              required
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value)
+                if (error) setError('')
+              }}
+              aria-invalid={error ? 'true' : undefined}
+              aria-describedby={error ? errorId : undefined}
+            />
+          </div>
 
-        <button type="button" onClick={checkHealth} disabled={health.loading}>
-          Refresh
-        </button>
+          {error && (
+            <p id={errorId} className="form-error" role="status" aria-live="polite">
+              {error}
+            </p>
+          )}
+
+          <button type="submit" className="btn btn-primary" disabled={submitting}>
+            {submitting ? 'Signing in...' : 'Sign in'}
+          </button>
+        </form>
       </section>
     </main>
   )
