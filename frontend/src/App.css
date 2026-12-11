@@ -1,0 +1,85 @@
+.health-page {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.health-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card-bg);
+  text-align: center;
+}
+
+.health-card h1 {
+  margin: 0 0 1.25rem;
+  font-size: 1.5rem;
+}
+
+.health-details {
+  margin: 0 0 1.5rem;
+  text-align: left;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.health-details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.health-details dt {
+  color: var(--muted);
+}
+
+.health-details dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.status {
+  margin: 0 0 1.5rem;
+  font-weight: 600;
+}
+
+.health-details .status {
+  margin: 0;
+}
+
+.status.ok {
+  color: #16a34a;
+}
+
+.status.error {
+  color: #dc2626;
+}
+
+.status.checking {
+  color: var(--muted);
+}
+
+button {
+  padding: 0.55rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: currentColor;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
